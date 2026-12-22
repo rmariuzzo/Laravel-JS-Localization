@@ -150,6 +150,10 @@ class LangJsGenerator {
 
             if (Str::startsWith($key, 'vendor')) {
                 $key = $this->getVendorKey($key);
+
+                if (is_null($key)) {
+                    continue;
+                }
             }
 
             $fullPath = $path . DIRECTORY_SEPARATOR . $pathName;
@@ -219,9 +223,18 @@ class LangJsGenerator {
         return true;
     }
 
+    /**
+     * Convert a vendor file key into a namespaced key (e.g. en.package::messages).
+     *
+     * @param string $key
+     * @return string|null Null when the file is not inside a locale directory, as Laravel doesn't load those.
+     */
     private function getVendorKey($key) {
         $keyParts = explode('.', $key, 4);
-        unset($keyParts[0]);
+
+        if (count($keyParts) < 4) {
+            return null;
+        }
 
         return $keyParts[2] . '.' . $keyParts[1] . '::' . $keyParts[3];
     }
