@@ -110,6 +110,32 @@ test('selected files in config should be converted', function () {
     $this->assertStringNotContainsString('en.validation', $contents);
 });
 
+test('json files should not be converted when only other files are selected in config', function () {
+    Config::set('localization-js.messages', ['events', 'strings']);
+
+    $this->artisan('lang:js', [
+        'target' => $this->outputFilePath,
+        '--json' => true,
+        '--source' => $this->langPath,
+    ])->assertExitCode(0);
+
+    expect(array_keys($this->getMessages(file_get_contents($this->outputFilePath))))
+        ->toBe(['en.events', 'es.events']);
+});
+
+test('json files should be converted when selected in config', function () {
+    Config::set('localization-js.messages', ['events', '*.json']);
+
+    $this->artisan('lang:js', [
+        'target' => $this->outputFilePath,
+        '--json' => true,
+        '--source' => $this->langPath,
+    ])->assertExitCode(0);
+
+    expect(array_keys($this->getMessages(file_get_contents($this->outputFilePath))))
+        ->toBe(['en.events', 'es.events', 'es.strings']);
+});
+
 test('nested directory files in config should be converted', function () {
     Config::set('localization-js.messages', ['forum/thread']);
 

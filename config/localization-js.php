@@ -10,6 +10,8 @@ return [
      *     'validation',
      *     'forum/thread',
      * ],
+     *
+     * Add '*.json' to also include the JSON files (e.g. lang/en.json).
      */
     'messages' => [],
 
