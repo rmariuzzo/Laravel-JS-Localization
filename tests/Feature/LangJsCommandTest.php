@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Config;
 use Mariuzzo\LaravelJsLocalization\Generators\LangJsGenerator;
 
@@ -378,6 +379,83 @@ test('only messages should export as an ES module', function () {
     expect($contents)->toStartWith('export default {')
         ->and($this->getMessages($contents)['en.messages']['home'])->toBe('Home');
 });
+
+test('should create one file per locale with the split option', function () {
+    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--split' => true, '--source' => $this->langPath])
+        ->expectsOutputToContain("Created: {$this->testPath}/output/lang.{locale}.js")
+        ->assertExitCode(0);
+
+    $files = array_map('basename', glob("$this->testPath/output/*"));
+    $contents = file_get_contents("$this->testPath/output/lang.es.js");
+
+    expect($files)->toBe(['lang.en.js', 'lang.es.js', 'lang.ht.js'])
+        ->and($contents)->toContain('Lang = new Lang();')
+        ->and(array_keys($this->getMessages($contents)))->toBe([
+            'es.events',
+            'es.general',
+            'es.messages',
+            'es.nonameinc::general',
+            'es.nonameinc::messages',
+            'es.strings',
+        ]);
+});
+
+test('should create only one file by default', function () {
+    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--source' => $this->langPath])
+        ->assertExitCode(0);
+
+    expect(array_map('basename', glob("$this->testPath/output/*")))->toBe(['lang.js']);
+});
+
+test('split files should have the same messages as a single file', function (array $options) {
+    $options += ['target' => $this->outputFilePath, '--source' => $this->langPath];
+
+    $this->artisan('lang:js', $options)->assertExitCode(0);
+    $expected = $this->getMessages(file_get_contents($this->outputFilePath));
+    unlink($this->outputFilePath);
+
+    $this->artisan('lang:js', $options + ['--split' => true])->assertExitCode(0);
+    $messages = [];
+    foreach (glob("$this->testPath/output/*") as $file) {
+        $messages += $this->getMessages(file_get_contents($file));
+    }
+
+    expect($messages)->toBe($expected);
+})->with([
+    'no options' => [[]],
+    'compress' => [['--compress' => true]],
+    'no-lib' => [['--no-lib' => true]],
+    'module' => [['--module' => true]],
+    'json' => [['--json' => true]],
+]);
+
+test('it does not create any file when one of the split files is invalid', function () {
+    expect(fn () => $this->artisan('lang:js', [
+        'target' => $this->outputFilePath,
+        '--split' => true,
+        '--source' => "$this->testPath/fixtures/malformed/lang",
+    ])->run())->toThrow(InvalidArgumentException::class, 'Error while encode es.messages');
+
+    expect(glob("$this->testPath/output/*"))->toBe([]);
+});
+
+test('it reports when one of the split files could not be created', function () {
+    $files = Mockery::mock(Filesystem::class)->makePartial();
+    $files->shouldReceive('put')->once()->andReturn(false);
+    $this->app->instance(LangJsGenerator::class, new LangJsGenerator($files, $this->langPath));
+
+    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--split' => true])
+        ->expectsOutputToContain("Could not create: {$this->testPath}/output/lang.{locale}.js")
+        ->assertExitCode(1);
+});
+
+test('the locale should be added before the extension of the target', function ($target, $expected) {
+    expect(LangJsGenerator::getLocaleTarget($target, 'pt_BR'))->toBe($expected);
+})->with([
+    ['public/messages.js', 'public/messages.pt_BR.js'],
+    ['public/lang.dist.js', 'public/lang.dist.pt_BR.js'],
+    ['public/v1.2/messages', 'public/v1.2/messages.pt_BR'],
+]);
 
 test('only messages json should export', function () {
     $this->artisan('lang:js', ['target' => $this->outputFilePath, '--json' => true, '--source' => $this->langPath])
