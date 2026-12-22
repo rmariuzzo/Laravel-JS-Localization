@@ -13,8 +13,7 @@ use Symfony\Component\Console\Input\InputOption;
  *
  * @author  Rubens Mariuzzo <rubens@mariuzzo.com>
  */
-class LangJsCommand extends Command
-{
+class LangJsCommand extends Command {
     /**
      * The command name.
      *
@@ -30,47 +29,20 @@ class LangJsCommand extends Command
     protected $description = 'Generate JS lang files.';
 
     /**
-     * The generator instance.
-     *
-     * @var LangJsGenerator
-     */
-    protected $generator;
-
-    /**
-     * Construct a new LangJsCommand.
-     *
-     * @param LangJsGenerator $generator The generator.
-     */
-    public function __construct(LangJsGenerator $generator)
-    {
-        $this->generator = $generator;
-        parent::__construct();
-    }
-
-    /**
-     * Fire the command. (Compatibility for < 5.0)
-     */
-    public function fire()
-    {
-        $this->handle();
-    }
-
-    /**
      * Handle the command.
      */
-    public function handle()
-    {
+    public function handle(LangJsGenerator $generator) {
         $target = $this->argument('target');
         $options = [
             'compress' => $this->option('compress'),
             'json' => $this->option('json'),
-            'no-lib' => $this->option('no-lib') || $this->option('module'),
+            'no-lib' => $this->option('no-lib'),
             'module' => $this->option('module'),
             'source' => $this->option('source'),
             'no-sort' => $this->option('no-sort'),
         ];
 
-        if ($this->generator->generate($target, $options)) {
+        if ($generator->generate($target, $options)) {
             $this->info("Created: {$target}");
 
             return;
@@ -84,8 +56,7 @@ class LangJsCommand extends Command
      *
      * @return array
      */
-    protected function getArguments()
-    {
+    protected function getArguments() {
         return [
             ['target', InputArgument::OPTIONAL, 'Target path.', $this->getDefaultPath()],
         ];
@@ -96,8 +67,7 @@ class LangJsCommand extends Command
      *
      * @return string
      */
-    protected function getDefaultPath()
-    {
+    protected function getDefaultPath() {
         return Config::get('localization-js.path', public_path('messages.js'));
     }
 
@@ -106,12 +76,11 @@ class LangJsCommand extends Command
      *
      * @return array
      */
-    protected function getOptions()
-    {
+    protected function getOptions() {
         return [
             ['compress', 'c', InputOption::VALUE_NONE, 'Compress the JavaScript file.', null],
             ['no-lib', 'nl', InputOption::VALUE_NONE, 'Do not include the lang.js library.', null],
-            ['module', 'm', InputOption::VALUE_NONE, 'Output as ES module instead of commonjs, implies --no-lib', null],
+            ['module', 'm', InputOption::VALUE_NONE, 'Output the messages as an ES module, without the lang.js library.', null],
             ['json', 'j', InputOption::VALUE_NONE, 'Only output the messages json.', null],
             ['source', 's', InputOption::VALUE_REQUIRED, 'Specifying a custom source folder', null],
             ['no-sort', 'ns', InputOption::VALUE_NONE, 'Do not sort the messages', null],

@@ -12,8 +12,7 @@ use JShrink\Minifier;
  *
  * @author  Rubens Mariuzzo <rubens@mariuzzo.com>
  */
-class LangJsGenerator
-{
+class LangJsGenerator {
     /**
      * The file service.
      *
@@ -49,8 +48,7 @@ class LangJsGenerator
      * @param File   $file       The file service instance.
      * @param string $sourcePath The source path of the language files.
      */
-    public function __construct(File $file, $sourcePath, $messagesIncluded = [])
-    {
+    public function __construct(File $file, $sourcePath, $messagesIncluded = []) {
         $this->file = $file;
         $this->sourcePath = $sourcePath;
         $this->messagesIncluded = $messagesIncluded;
@@ -64,8 +62,7 @@ class LangJsGenerator
      *
      * @return int
      */
-    public function generate($target, $options)
-    {
+    public function generate($target, $options) {
         if ($options['source']) {
             $this->sourcePath = $options['source'];
         }
@@ -73,17 +70,15 @@ class LangJsGenerator
         $messages = $this->getMessages($options['no-sort']);
         $this->prepareTarget($target);
 
-        if ($options['no-lib']) {
-            if ($options['module']) {
-                $template = $this->file->get(__DIR__.'/Templates/messages.mjs');
-            } else {
-                $template = $this->file->get(__DIR__.'/Templates/messages.cjs');
-            }
+        if (!empty($options['module'])) {
+            $template = $this->file->get(__DIR__ . '/Templates/messages.mjs');
+        } else if ($options['no-lib']) {
+            $template = $this->file->get(__DIR__ . '/Templates/messages.js');
         } else if ($options['json']) {
-            $template = $this->file->get(__DIR__.'/Templates/messages.json');
+            $template = $this->file->get(__DIR__ . '/Templates/messages.json');
         } else {
-            $template = $this->file->get(__DIR__.'/Templates/langjs_with_messages.js');
-            $langjs = $this->file->get(__DIR__.'/../../../../lib/lang.min.js');
+            $template = $this->file->get(__DIR__ . '/Templates/langjs_with_messages.js');
+            $langjs = $this->file->get(__DIR__ . '/../../lib/lang.min.js');
             $template = str_replace('\'{ langjs }\';', $langjs, $template);
         }
 
@@ -101,8 +96,7 @@ class LangJsGenerator
      *
      * @param array $messages The messages to sort by key.
      */
-    protected function sortMessages(&$messages)
-    {
+    protected function sortMessages(&$messages) {
         if (is_array($messages)) {
             ksort($messages);
 
@@ -120,8 +114,7 @@ class LangJsGenerator
      *
      * @throws \Exception
      */
-    protected function getMessages($noSort)
-    {
+    protected function getMessages($noSort) {
         $messages = [];
         $path = $this->sourcePath;
 
@@ -148,11 +141,18 @@ class LangJsGenerator
                 $key = $this->getVendorKey($key);
             }
 
-            $fullPath = $path.DIRECTORY_SEPARATOR.$pathName;
+            $fullPath = $path . DIRECTORY_SEPARATOR . $pathName;
             if ($extension == 'php') {
-                $messages[$key] = include $fullPath;
+                $previousLocale = app()->getLocale();
+                app()->setLocale($this->getLocaleFromPathName($pathName));
+
+                try {
+                    $messages[$key] = include $fullPath;
+                } finally {
+                    app()->setLocale($previousLocale);
+                }
             } else {
-                $key = $key.$this->stringsDomain;
+                $key = $key . $this->stringsDomain;
                 $fileContent = file_get_contents($fullPath);
                 $messages[$key] = json_decode($fileContent, true);
 
@@ -162,8 +162,7 @@ class LangJsGenerator
             }
         }
 
-        if (!$noSort)
-        {
+        if (!$noSort) {
             $this->sortMessages($messages);
         }
 
@@ -175,8 +174,7 @@ class LangJsGenerator
      *
      * @param string $target The target directory.
      */
-    protected function prepareTarget($target)
-    {
+    protected function prepareTarget($target) {
         $dirname = dirname($target);
 
         if (!$this->file->exists($dirname)) {
@@ -191,8 +189,7 @@ class LangJsGenerator
      *
      * @return bool
      */
-    protected function isMessagesExcluded($filePath)
-    {
+    protected function isMessagesExcluded($filePath) {
         if (empty($this->messagesIncluded)) {
             return false;
         }
@@ -211,11 +208,27 @@ class LangJsGenerator
         return true;
     }
 
-    private function getVendorKey($key)
-    {
+    private function getVendorKey($key) {
         $keyParts = explode('.', $key, 4);
         unset($keyParts[0]);
 
-        return $keyParts[2] .'.'. $keyParts[1] . '::' . $keyParts[3];
+        return $keyParts[2] . '.' . $keyParts[1] . '::' . $keyParts[3];
+    }
+
+    /**
+     * Resolve the locale from a language file path relative to the lang root.
+     *
+     * @param string $pathName
+     * @return string
+     */
+    private function getLocaleFromPathName($pathName) {
+        $normalized = str_replace('\\', '/', $pathName);
+        $segments = explode('/', $normalized);
+
+        if ($segments[0] === 'vendor' && isset($segments[2])) {
+            return $segments[2];
+        }
+
+        return pathinfo($segments[0], PATHINFO_FILENAME);
     }
 }
