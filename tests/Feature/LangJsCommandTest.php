@@ -80,7 +80,19 @@ test('all files should be converted', function () {
     $this->cleanupOutputDirectory($this->testPath);
 });
 
-test('unicode characters should not be escaped', function () {
+test('unicode characters should be escaped by default', function () {
+    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--source' => $this->langPath])
+        ->assertExitCode(0);
+
+    $contents = file_get_contents($this->outputFilePath);
+    $this->assertStringContainsString('"home":"Ak\u00e8y"', $contents);
+
+    $this->cleanupOutputDirectory($this->testPath);
+});
+
+test('unicode characters should not be escaped when enabled in config', function () {
+    Config::set('localization-js.unescape_unicode', true);
+
     $this->artisan('lang:js', ['target' => $this->outputFilePath, '--source' => $this->langPath])
         ->assertExitCode(0);
 
