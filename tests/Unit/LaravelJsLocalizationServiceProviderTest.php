@@ -1,12 +1,17 @@
 <?php
 
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Mariuzzo\LaravelJsLocalization\Commands\LangJsCommand;
 use Mariuzzo\LaravelJsLocalization\Generators\LangJsGenerator;
 use Mariuzzo\LaravelJsLocalization\LaravelJsLocalizationServiceProvider;
 
 it('merges configuration correctly', function () {
-    expect(Config::has('localization-js'))->toBeTrue();
+    expect(Config::get('localization-js'))->toBe([
+        'messages' => [],
+        'path' => public_path('messages.js'),
+        'unescape_unicode' => false,
+    ]);
 });
 
 it('registers the LangJsGenerator service', function () {
@@ -15,12 +20,8 @@ it('registers the LangJsGenerator service', function () {
 });
 
 it('registers the command', function () {
-    $this->app->singleton(LangJsCommand::class, function ($app) {
-        return new LangJsCommand();
-    });
-
-    expect(app()->bound(LangJsCommand::class))->toBeTrue()
-        ->and(app(LangJsCommand::class))->toBeInstanceOf(LangJsCommand::class);
+    expect(Artisan::all())->toHaveKey('lang:js')
+        ->and(Artisan::all()['lang:js'])->toBeInstanceOf(LangJsCommand::class);
 });
 
 it('provides correct services', function () {
@@ -30,9 +31,11 @@ it('provides correct services', function () {
 });
 
 it('publishes configuration file', function () {
-    $provider = new LaravelJsLocalizationServiceProvider(app());
-    $provider->boot();
+    $paths = LaravelJsLocalizationServiceProvider::pathsToPublish(
+        LaravelJsLocalizationServiceProvider::class,
+        'localization-js-config'
+    );
 
-    expect(LaravelJsLocalizationServiceProvider::$publishGroups)
-        ->toHaveKey('localization-js-config');
+    expect(array_values($paths))->toBe([config_path('localization-js.php')])
+        ->and(array_key_first($paths))->toBeFile();
 });
