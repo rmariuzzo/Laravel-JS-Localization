@@ -28,7 +28,7 @@ return [
 
     /*
      * Set the names of the packages whose translations you want to include, as
-     * used in PHP (e.g. 'backup' for __('backup::messages.title')).
+     * used in PHP (e.g. 'backup' for __('backup::notifications.exception_title')).
      */
     'packages' => [],
 ];
