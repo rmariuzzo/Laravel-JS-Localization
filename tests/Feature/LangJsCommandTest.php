@@ -199,6 +199,32 @@ test('indirect translations use the file locale instead of the app locale', func
     $this->cleanupOutputDirectory($this->testPath);
 });
 
+test('should not export an ES module by default', function (array $options) {
+    $this->artisan('lang:js', ['target' => $this->outputFilePath] + $options)
+        ->assertExitCode(0);
+
+    $contents = file_get_contents($this->outputFilePath);
+    $this->assertStringNotContainsString('export default', $contents);
+
+    $this->cleanupOutputDirectory($this->testPath);
+})->with([
+    'no options' => [[]],
+    'no-lib' => [['--no-lib' => true]],
+    'json' => [['--json' => true]],
+]);
+
+test('only messages should export as an ES module', function () {
+    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--module' => true])
+        ->assertExitCode(0);
+
+    $this->assertFileExists($this->outputFilePath);
+
+    $contents = file_get_contents($this->outputFilePath);
+    $this->assertStringStartsWith('export default {', $contents);
+    $this->assertHasNotHandlebars('messages', $contents);
+    $this->cleanupOutputDirectory($this->testPath);
+});
+
 test('only messages json should export', function () {
     $this->artisan('lang:js', ['target' => $this->outputFilePath, '--json' => true])
         ->assertExitCode(0);

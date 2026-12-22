@@ -80,7 +80,9 @@ class LangJsGenerator {
         $messages = $this->getMessages($options['no-sort']);
         $this->prepareTarget($target);
 
-        if ($options['no-lib']) {
+        if (!empty($options['module'])) {
+            $template = $this->file->get(__DIR__ . '/Templates/messages.mjs');
+        } else if ($options['no-lib']) {
             $template = $this->file->get(__DIR__ . '/Templates/messages.js');
         } else if ($options['json']) {
             $template = $this->file->get(__DIR__ . '/Templates/messages.json');

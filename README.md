@@ -60,6 +60,39 @@ php artisan lang:js public/assets/dist/lang.dist.js -s themes/default/lang
 php artisan lang:js --json
 ```
 
+### Output an ES module
+
+```shell
+php artisan lang:js --module resources/js/messages.js
+```
+
+This only includes your messages, without the [Lang.js](https://github.com/rmariuzzo/lang.js) library.
+
+### Using [Vite](https://laravel.com/docs/vite)
+
+Install [Lang.js](https://github.com/rmariuzzo/lang.js):
+
+```shell
+npm install lang.js
+```
+
+Generate the messages before each build by updating the `scripts` in your `package.json`:
+
+```json
+"build": "php artisan lang:js --module resources/js/messages.js && vite build"
+```
+
+Then import them in your code:
+
+```js
+import Lang from 'lang.js';
+import messages from './messages';
+
+const lang = new Lang({ messages });
+
+lang.get('messages.home');
+```
+
 ## Configuration
 
 First, publish the default package's configuration file running:
