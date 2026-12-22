@@ -34,7 +34,8 @@ test('it reports when the file could not be created', function () {
 
     $this->artisan('lang:js', ['target' => $this->outputFilePath])
         ->expectsOutputToContain("Could not create: {$this->outputFilePath}")
-        ->doesntExpectOutputToContain('Created:');
+        ->doesntExpectOutputToContain('Created:')
+        ->assertExitCode(1);
 });
 
 test('it creates the target directory when it does not exist', function () {
@@ -56,6 +57,17 @@ test('it fails when a json file is invalid', function () {
         '--source' => "$this->testPath/fixtures/invalid/lang",
     ]);
 })->throws(InvalidArgumentException::class, 'Error while decode en.json: Syntax error');
+
+test('it fails and keeps the existing file when a message is not valid UTF-8', function () {
+    file_put_contents($this->outputFilePath, 'previous content');
+
+    expect(fn () => $this->artisan('lang:js', [
+        'target' => $this->outputFilePath,
+        '--source' => "$this->testPath/fixtures/malformed/lang",
+    ])->run())->toThrow(InvalidArgumentException::class, 'Error while encode es.messages: Malformed UTF-8');
+
+    expect(file_get_contents($this->outputFilePath))->toBe('previous content');
+});
 
 test('all files should be converted', function () {
     $this->artisan('lang:js', ['target' => $this->outputFilePath, '--source' => $this->langPath])

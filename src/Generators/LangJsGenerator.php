@@ -92,14 +92,37 @@ class LangJsGenerator {
             $template = str_replace('\'{ langjs }\';', $langjs, $template);
         }
 
-        $json = json_encode($messages, $this->unescapeUnicode ? JSON_UNESCAPED_UNICODE : 0);
-        $template = str_replace('\'{ messages }\'', $json, $template);
+        $template = str_replace('\'{ messages }\'', $this->encodeMessages($messages), $template);
 
         if ($options['compress']) {
             $template = Minifier::minify($template);
         }
 
         return $this->file->put($target, $template);
+    }
+
+    /**
+     * Encode the messages as JSON.
+     *
+     * @param array $messages The messages to encode.
+     * @return string
+     *
+     * @throws \InvalidArgumentException
+     */
+    protected function encodeMessages($messages) {
+        $flags = $this->unescapeUnicode ? JSON_UNESCAPED_UNICODE : 0;
+        $json = json_encode($messages, $flags);
+
+        if ($json !== false) {
+            return $json;
+        }
+
+        $error = json_last_error_msg();
+        $invalid = array_filter($messages, function ($value) use ($flags) {
+            return json_encode($value, $flags) === false;
+        });
+
+        throw new InvalidArgumentException('Error while encode ' . implode(', ', array_keys($invalid)) . ': ' . $error);
     }
 
     /**

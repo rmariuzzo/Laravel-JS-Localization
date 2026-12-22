@@ -30,6 +30,8 @@ class LangJsCommand extends Command {
 
     /**
      * Handle the command.
+     *
+     * @return int
      */
     public function handle(LangJsGenerator $generator) {
         $target = $this->argument('target');
@@ -45,10 +47,12 @@ class LangJsCommand extends Command {
         if ($generator->generate($target, $options)) {
             $this->info("Created: {$target}");
 
-            return;
+            return self::SUCCESS;
         }
 
         $this->error("Could not create: {$target}");
+
+        return self::FAILURE;
     }
 
     /**
