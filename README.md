@@ -116,6 +116,8 @@ const { default: messages } = await import(`./messages.${locale}.js`);
 const lang = new Lang({ messages, locale });
 ```
 
+> **Note:** The import fails if there is no file for that language, so make sure to only use the languages your app supports.
+
 ## Configuration
 
 First, publish the default package's configuration file running:
