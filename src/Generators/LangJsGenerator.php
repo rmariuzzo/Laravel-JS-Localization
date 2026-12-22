@@ -80,6 +80,65 @@ class LangJsGenerator {
         $messages = $this->getMessages($options['no-sort']);
         $this->prepareTarget($target);
 
+        if (empty($options['split'])) {
+            return $this->file->put($target, $this->render($messages, $options));
+        }
+
+        $files = [];
+        foreach ($this->groupByLocale($messages) as $locale => $localeMessages) {
+            $files[static::getLocaleTarget($target, $locale)] = $this->render($localeMessages, $options);
+        }
+
+        foreach ($files as $path => $contents) {
+            if (!$this->file->put($path, $contents)) {
+                return 0;
+            }
+        }
+
+        return count($files);
+    }
+
+    /**
+     * Get the target path of a locale (e.g. messages.en.js for messages.js).
+     *
+     * @param string $target
+     * @param string $locale
+     * @return string
+     */
+    public static function getLocaleTarget($target, $locale) {
+        $extension = pathinfo($target, PATHINFO_EXTENSION);
+
+        if ($extension === '') {
+            return "{$target}.{$locale}";
+        }
+
+        return substr($target, 0, -strlen($extension)) . "{$locale}.{$extension}";
+    }
+
+    /**
+     * Group the messages by locale.
+     *
+     * @param array $messages
+     * @return array
+     */
+    protected function groupByLocale($messages) {
+        $locales = [];
+
+        foreach ($messages as $key => $value) {
+            $locales[Str::before($key, '.')][$key] = $value;
+        }
+
+        return $locales;
+    }
+
+    /**
+     * Render the contents of a file with the given messages.
+     *
+     * @param array $messages
+     * @param array $options
+     * @return string
+     */
+    protected function render($messages, $options) {
         if (!empty($options['module'])) {
             $template = $this->file->get(__DIR__ . '/Templates/messages.mjs');
         } else if ($options['no-lib']) {
@@ -98,7 +157,7 @@ class LangJsGenerator {
             $template = Minifier::minify($template);
         }
 
-        return $this->file->put($target, $template);
+        return $template;
     }
 
     /**

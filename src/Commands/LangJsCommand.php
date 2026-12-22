@@ -42,9 +42,16 @@ class LangJsCommand extends Command {
             'module' => $this->option('module'),
             'source' => $this->option('source'),
             'no-sort' => $this->option('no-sort'),
+            'split' => $this->option('split'),
         ];
 
-        if ($generator->generate($target, $options)) {
+        $created = $generator->generate($target, $options);
+
+        if ($options['split']) {
+            $target = LangJsGenerator::getLocaleTarget($target, '{locale}');
+        }
+
+        if ($created) {
             $this->info("Created: {$target}");
 
             return self::SUCCESS;
@@ -88,6 +95,7 @@ class LangJsCommand extends Command {
             ['json', 'j', InputOption::VALUE_NONE, 'Only output the messages json.', null],
             ['source', 's', InputOption::VALUE_REQUIRED, 'Specifying a custom source folder', null],
             ['no-sort', 'ns', InputOption::VALUE_NONE, 'Do not sort the messages', null],
+            ['split', null, InputOption::VALUE_NONE, 'Create one file per locale (e.g. messages.en.js).', null],
         ];
     }
 }

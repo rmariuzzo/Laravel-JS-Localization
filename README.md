@@ -68,6 +68,20 @@ php artisan lang:js --module resources/js/messages.js
 
 This only includes your messages, without the [Lang.js](https://github.com/rmariuzzo/lang.js) library.
 
+### Create one file per language
+
+```shell
+php artisan lang:js public/js/messages.js --split
+```
+
+This creates `public/js/messages.en.js`, `public/js/messages.es.js`, etc. It can be combined with the other options. To load only the current language in a Blade view:
+
+```blade
+<script src="{{ asset('js/messages.' . app()->getLocale() . '.js') }}"></script>
+```
+
+> **Note:** Each file only has the messages of its language, so messages missing in that language can't be taken from another one.
+
 ### Using [Vite](https://laravel.com/docs/vite)
 
 Install [Lang.js](https://github.com/rmariuzzo/lang.js):
@@ -91,6 +105,15 @@ import messages from './messages';
 const lang = new Lang({ messages });
 
 lang.get('messages.home');
+```
+
+With `--split`, you can load only the language you need:
+
+```js
+const locale = document.documentElement.lang; // Must match the name of the lang folder.
+const { default: messages } = await import(`./messages.${locale}.js`);
+
+const lang = new Lang({ messages, locale });
 ```
 
 ## Configuration
