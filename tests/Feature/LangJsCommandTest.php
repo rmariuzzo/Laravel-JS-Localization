@@ -80,6 +80,16 @@ test('all files should be converted', function () {
     $this->cleanupOutputDirectory($this->testPath);
 });
 
+test('unicode characters should not be escaped', function () {
+    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--source' => $this->langPath])
+        ->assertExitCode(0);
+
+    $contents = file_get_contents($this->outputFilePath);
+    $this->assertStringContainsString('"home":"Akèy"', $contents);
+
+    $this->cleanupOutputDirectory($this->testPath);
+});
+
 test('selected files in config should be converted', function () {
     Config::set('localization-js.messages', ['messages']);
 
