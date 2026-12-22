@@ -131,13 +131,23 @@ When the `messages` array is not empty, JSON files (e.g. `lang/es.json`) are lef
 
 ### Including translations from packages
 
-Only the messages found in your `lang` directory are converted. To include the ones from a package, publish them first. For example, for [`spatie/laravel-backup`](https://github.com/spatie/laravel-backup):
+By default, only the messages found in your `lang` directory are converted. To include the ones from a package, add its name to `packages` in `config/localization-js.php`. For example, for [`spatie/laravel-backup`](https://github.com/spatie/laravel-backup):
+
+```php
+'packages' => ['backup'],
+```
+
+If you have overridden any of those messages in `lang/vendor/backup`, yours are used.
+
+> **Note:** All the messages of the package, in all its languages, will be publicly available in the generated file.
+
+You can also publish the messages instead, to include only the ones you keep:
 
 ```shell
 php artisan vendor:publish --tag=backup-translations
 ```
 
-They are copied to `lang/vendor/backup`, and available with the same key used in PHP:
+They are copied to `lang/vendor/backup`. In both cases, the messages are available with the same key used in PHP:
 
 ```js
 Lang.get('backup::notifications.backup_failed_subject', { application_name: 'My App' });

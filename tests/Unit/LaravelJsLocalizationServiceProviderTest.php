@@ -11,6 +11,7 @@ it('merges configuration correctly', function () {
         'messages' => [],
         'path' => public_path('messages.js'),
         'unescape_unicode' => false,
+        'packages' => [],
     ]);
 });
 

@@ -42,6 +42,13 @@ class LangJsGenerator {
     protected $unescapeUnicode = false;
 
     /**
+     * The packages whose messages should be included in build, as name => path of the language files.
+     *
+     * @var array
+     */
+    protected $packages = [];
+
+    /**
      * Name of the domain in which all string-translation should be stored under.
      * More about string-translation: https://laravel.com/docs/master/localization#retrieving-translation-strings
      *
@@ -56,12 +63,14 @@ class LangJsGenerator {
      * @param string $sourcePath       The source path of the language files.
      * @param array  $messagesIncluded The messages to include in the build.
      * @param bool   $unescapeUnicode  Whether to keep unicode characters unescaped.
+     * @param array  $packages         The packages to include in the build (name => path).
      */
-    public function __construct(File $file, $sourcePath, $messagesIncluded = [], $unescapeUnicode = false) {
+    public function __construct(File $file, $sourcePath, $messagesIncluded = [], $unescapeUnicode = false, $packages = []) {
         $this->file = $file;
         $this->sourcePath = $sourcePath;
         $this->messagesIncluded = $messagesIncluded;
         $this->unescapeUnicode = $unescapeUnicode;
+        $this->packages = $packages;
     }
 
     /**
@@ -149,15 +158,40 @@ class LangJsGenerator {
      * @throws \Exception
      */
     protected function getMessages($noSort) {
+        $messages = $this->getMessagesFromPath($this->sourcePath);
+
+        foreach ($this->packages as $package => $path) {
+            foreach ($this->getMessagesFromPath($path, "vendor/{$package}/") as $key => $lines) {
+                // Same as Laravel: the app can override the messages of a package.
+                $messages[$key] = array_replace_recursive($lines, $messages[$key] ?? []);
+            }
+        }
+
+        if (!$noSort) {
+            $this->sortMessages($messages);
+        }
+
+        return $messages;
+    }
+
+    /**
+     * Return the messages of all language files found in a path.
+     *
+     * @param string $path   The path of the language files.
+     * @param string $prefix The prefix to add to the relative path of each file.
+     * @return array
+     *
+     * @throws \Exception
+     */
+    protected function getMessagesFromPath($path, $prefix = '') {
         $messages = [];
-        $path = $this->sourcePath;
 
         if (!$this->file->exists($path)) {
             throw new \Exception("{$path} doesn't exists!");
         }
 
         foreach ($this->file->allFiles($path) as $file) {
-            $pathName = $file->getRelativePathName();
+            $pathName = $prefix . $file->getRelativePathName();
             $extension = $this->file->extension($pathName);
             if ($extension != 'php' && $extension != 'json') {
                 continue;
@@ -179,7 +213,7 @@ class LangJsGenerator {
                 }
             }
 
-            $fullPath = $path . DIRECTORY_SEPARATOR . $pathName;
+            $fullPath = $path . DIRECTORY_SEPARATOR . $file->getRelativePathName();
             if ($extension == 'php') {
                 $previousLocale = app()->getLocale();
                 app()->setLocale($this->getLocaleFromPathName($pathName));
@@ -198,10 +232,6 @@ class LangJsGenerator {
                     throw new InvalidArgumentException('Error while decode ' . basename($fullPath) . ': ' . json_last_error_msg());
                 }
             }
-        }
-
-        if (!$noSort) {
-            $this->sortMessages($messages);
         }
 
         return $messages;
@@ -237,6 +267,12 @@ class LangJsGenerator {
         }
 
         $filePath = str_replace(DIRECTORY_SEPARATOR, '/', $filePath);
+
+        foreach (array_keys($this->packages) as $package) {
+            if (Str::startsWith($filePath, "vendor/{$package}/")) {
+                return false;
+            }
+        }
 
         $localeDirSeparatorPosition = strpos($filePath, '/');
         $filePath = substr($filePath, $localeDirSeparatorPosition);

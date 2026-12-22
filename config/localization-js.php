@@ -25,4 +25,10 @@ return [
      * "\u4f60\u597d"). This reduces the file size for non-latin languages.
      */
     'unescape_unicode' => false,
+
+    /*
+     * Set the names of the packages whose translations you want to include, as
+     * used in PHP (e.g. 'backup' for __('backup::notifications.exception_title')).
+     */
+    'packages' => [],
 ];

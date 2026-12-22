@@ -4,6 +4,7 @@ namespace Mariuzzo\LaravelJsLocalization;
 
 use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 use Mariuzzo\LaravelJsLocalization\Commands\LangJsCommand;
 use Mariuzzo\LaravelJsLocalization\Generators\LangJsGenerator;
 
@@ -63,8 +64,33 @@ class LaravelJsLocalizationServiceProvider extends ServiceProvider implements De
 
             $messages = $app['config']->get('localization-js.messages');
             $unescapeUnicode = $app['config']->get('localization-js.unescape_unicode', false);
-            return new LangJsGenerator($files, $langs, $messages, $unescapeUnicode);
+            $packages = $this->getPackages($app['config']->get('localization-js.packages', []));
+            return new LangJsGenerator($files, $langs, $messages, $unescapeUnicode, $packages);
         });
+    }
+
+    /**
+     * Get the path of the language files registered by each package.
+     *
+     * @param array $names The names of the packages.
+     * @return array
+     *
+     * @throws \InvalidArgumentException
+     */
+    protected function getPackages($names) {
+        if (empty($names)) {
+            return [];
+        }
+
+        $namespaces = $this->app['translator']->getLoader()->namespaces();
+
+        foreach ($names as $name) {
+            if (!isset($namespaces[$name])) {
+                throw new InvalidArgumentException("The package {$name} has no translations registered!");
+            }
+        }
+
+        return array_intersect_key($namespaces, array_flip($names));
     }
 
     /**

@@ -196,6 +196,59 @@ test('vendor files outside a locale directory should be skipped', function () {
     ]);
 });
 
+describe('packages', function () {
+    beforeEach(function () {
+        app('translator')->addNamespace('acme', "$this->testPath/fixtures/packages/acme/lang");
+        app('translator')->addNamespace('other', "$this->testPath/fixtures/packages/other/lang");
+
+        $this->runCommand = function () {
+            $this->artisan('lang:js', [
+                'target' => $this->outputFilePath,
+                '--json' => true,
+                '--source' => "$this->testPath/fixtures/packages/app/lang",
+            ])->assertExitCode(0);
+
+            return $this->getMessages(file_get_contents($this->outputFilePath));
+        };
+    });
+
+    test('their messages should not be converted by default', function () {
+        expect(($this->runCommand)())->toBe([
+            'en.acme::messages' => ['buttons' => ['save' => 'Save changes']],
+            'en.home' => ['title' => 'Home'],
+        ]);
+    });
+
+    test('only the ones selected in config should be converted', function () {
+        Config::set('localization-js.packages', ['acme']);
+
+        expect(($this->runCommand)())->toBe([
+            'en.acme::messages' => [
+                'buttons' => ['cancel' => 'Cancel', 'save' => 'Save changes'],
+                'title' => 'Acme',
+            ],
+            'en.home' => ['title' => 'Home'],
+            'es.acme::messages' => ['title' => 'Acme en español'],
+        ]);
+    });
+
+    test('they should be converted when only other files are selected in config', function () {
+        Config::set('localization-js.packages', ['acme']);
+        Config::set('localization-js.messages', ['home']);
+
+        $messages = ($this->runCommand)();
+
+        expect(array_keys($messages))->toBe(['en.acme::messages', 'en.home', 'es.acme::messages'])
+            ->and($messages['en.acme::messages']['buttons']['save'])->toBe('Save changes');
+    });
+
+    test('it fails when a package has no translations registered', function () {
+        Config::set('localization-js.packages', ['unknown']);
+
+        ($this->runCommand)();
+    })->throws(InvalidArgumentException::class, 'The package unknown has no translations registered!');
+});
+
 test('files with other extensions should be skipped', function () {
     $this->artisan('lang:js', [
         'target' => $this->outputFilePath,
