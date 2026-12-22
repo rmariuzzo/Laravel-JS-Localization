@@ -145,6 +145,19 @@ test('json translations should be converted under the strings domain', function 
         ->toBe(['Welcome to our site' => 'Bienvenido a nuestro sitio']);
 });
 
+test('vendor files outside a locale directory should be skipped', function () {
+    $this->artisan('lang:js', [
+        'target' => $this->outputFilePath,
+        '--json' => true,
+        '--source' => "$this->testPath/fixtures/mixed/lang",
+    ])->assertExitCode(0);
+
+    expect($this->getMessages(file_get_contents($this->outputFilePath)))->toBe([
+        'en.nonameinc::messages' => ['home' => 'Home'],
+        'en.nonameinc::strings' => ['Welcome' => 'Welcome'],
+    ]);
+});
+
 test('files with other extensions should be skipped', function () {
     $this->artisan('lang:js', [
         'target' => $this->outputFilePath,
