@@ -129,6 +129,20 @@ When the `messages` array is not empty, JSON files (e.g. `lang/es.json`) are lef
 
 > **Note:** If your changes to this file have no effect, your configuration is probably cached. Run `php artisan config:clear` and generate the messages again.
 
+### Including translations from packages
+
+Only the messages found in your `lang` directory are converted. To include the ones from a package, publish them first. For example, for [`spatie/laravel-backup`](https://github.com/spatie/laravel-backup):
+
+```shell
+php artisan vendor:publish --tag=backup-translations
+```
+
+They are copied to `lang/vendor/backup`, and available with the same key used in PHP:
+
+```js
+Lang.get('backup::notifications.backup_failed_subject', { application_name: 'My App' });
+```
+
 ### Keeping unicode characters unescaped
 
 By default, unicode characters are escaped (e.g. `\u4f60\u597d`). To keep them as they are (e.g. `你好`) and reduce the size of the generated file, enable this option in `config/localization-js.php`:
