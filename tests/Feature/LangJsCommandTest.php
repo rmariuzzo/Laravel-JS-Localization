@@ -158,6 +158,25 @@ test('only messages should export', function () {
     $this->cleanupOutputDirectory($this->testPath);
 });
 
+test('indirect translations use the file locale instead of the app locale', function () {
+    app()->useLangPath($this->langPath);
+    app()->setLocale('es');
+
+    $this->artisan('lang:js', [
+        'target' => $this->outputFilePath,
+        '--json' => true,
+        '--source' => $this->langPath,
+    ])->assertExitCode(0);
+
+    $messages = json_decode(file_get_contents($this->outputFilePath), true);
+
+    expect($messages['en.general']['event'])->toBe('Event')
+        ->and($messages['es.general']['event'])->toBe('Evento')
+        ->and(app()->getLocale())->toBe('es');
+
+    $this->cleanupOutputDirectory($this->testPath);
+});
+
 test('only messages json should export', function () {
     $this->artisan('lang:js', ['target' => $this->outputFilePath, '--json' => true])
         ->assertExitCode(0);

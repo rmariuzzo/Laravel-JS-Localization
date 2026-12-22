@@ -141,7 +141,14 @@ class LangJsGenerator {
 
             $fullPath = $path . DIRECTORY_SEPARATOR . $pathName;
             if ($extension == 'php') {
-                $messages[$key] = include $fullPath;
+                $previousLocale = app()->getLocale();
+                app()->setLocale($this->getLocaleFromPathName($pathName));
+
+                try {
+                    $messages[$key] = include $fullPath;
+                } finally {
+                    app()->setLocale($previousLocale);
+                }
             } else {
                 $key = $key . $this->stringsDomain;
                 $fileContent = file_get_contents($fullPath);
@@ -204,5 +211,22 @@ class LangJsGenerator {
         unset($keyParts[0]);
 
         return $keyParts[2] . '.' . $keyParts[1] . '::' . $keyParts[3];
+    }
+
+    /**
+     * Resolve the locale from a language file path relative to the lang root.
+     *
+     * @param string $pathName
+     * @return string
+     */
+    private function getLocaleFromPathName($pathName) {
+        $normalized = str_replace('\\', '/', $pathName);
+        $segments = explode('/', $normalized);
+
+        if ($segments[0] === 'vendor' && isset($segments[2])) {
+            return $segments[2];
+        }
+
+        return pathinfo($segments[0], PATHINFO_FILENAME);
     }
 }
