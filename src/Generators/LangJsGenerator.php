@@ -209,6 +209,10 @@ class LangJsGenerator {
             return false;
         }
 
+        if (Str::endsWith($filePath, '.json') && in_array('*.json', $this->messagesIncluded)) {
+            return false;
+        }
+
         $filePath = str_replace(DIRECTORY_SEPARATOR, '/', $filePath);
 
         $localeDirSeparatorPosition = strpos($filePath, '/');

@@ -118,6 +118,15 @@ return [
 ];
 ```
 
+When the `messages` array is not empty, JSON files (e.g. `lang/es.json`) are left out. Add `*.json` to include them:
+
+```php
+'messages' => [
+    'pagination',
+    '*.json',
+],
+```
+
 ### Keeping unicode characters unescaped
 
 By default, unicode characters are escaped (e.g. `\u4f60\u597d`). To keep them as they are (e.g. `你好`) and reduce the size of the generated file, enable this option in `config/localization-js.php`:
@@ -136,6 +145,14 @@ This is a quick documentation regarding [Lang.js](https://github.com/rmariuzzo/l
 
 ```js
 Lang.get('messages.home');
+```
+
+### Getting a message from a JSON file
+
+Messages from [JSON files](https://laravel.com/docs/localization#using-translation-strings-as-keys) (e.g. `lang/es.json`) are available under the `strings` prefix:
+
+```js
+Lang.get('strings.Welcome to our site');
 ```
 
 ### Getting a message with replacements
