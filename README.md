@@ -118,6 +118,14 @@ return [
 ];
 ```
 
+### Keeping unicode characters unescaped
+
+By default, unicode characters are escaped (e.g. `\u4f60\u597d`). To keep them as they are (e.g. `你好`) and reduce the size of the generated file, enable this option in `config/localization-js.php`:
+
+```php
+'unescape_unicode' => true,
+```
+
 ## Documentation
 
 This is a quick documentation regarding [Lang.js](https://github.com/rmariuzzo/lang.js) (the thin JavaScript library included by `Laravel-JS-Localization`). The [Lang.js](https://github.com/rmariuzzo/lang.js) (a thin library highly inspired on Laravel's [`Translator`](https://api.laravel.com/docs/master/Illuminate/Translation/Translator.html) class).

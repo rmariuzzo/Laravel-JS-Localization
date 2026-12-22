@@ -62,7 +62,8 @@ class LaravelJsLocalizationServiceProvider extends ServiceProvider implements De
             $langs = $app->langPath();
 
             $messages = $app['config']->get('localization-js.messages');
-            return new LangJsGenerator($files, $langs, $messages);
+            $unescapeUnicode = $app['config']->get('localization-js.unescape_unicode', false);
+            return new LangJsGenerator($files, $langs, $messages, $unescapeUnicode);
         });
     }
 
