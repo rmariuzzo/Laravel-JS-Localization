@@ -15,19 +15,19 @@ class TestCase extends Orchestra {
     }
 
     /**
-     * @param string $handle
+     * Get the messages from the contents of a generated file.
+     *
      * @param string $contents
+     * @return array
      */
-    protected function assertHasHandlebars($handle, $contents) {
-        $this->assertEquals(1, preg_match('/\'\{(\s)' . preg_quote($handle) . '(\s)\}\'/', $contents));
-    }
+    protected function getMessages($contents) {
+        if (preg_match('/Lang\.setMessages\((\{.*\})\);/', $contents, $matches)) {
+            $contents = $matches[1];
+        }
 
-    /**
-     * @param string $handle
-     * @param string $contents
-     */
-    protected function assertHasNotHandlebars($handle, $contents) {
-        $this->assertEquals(0, preg_match('/\'\{(\s)' . preg_quote($handle) . '(\s)\}\'/', $contents));
+        $json = preg_replace('/^(module\.exports = |export default )|;\s*$/', '', $contents);
+
+        return json_decode($json, true, 512, JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -38,5 +38,7 @@ class TestCase extends Orchestra {
         foreach ($files as $file) {
             File::delete($file);
         }
+
+        File::deleteDirectories("{$testpath}/output");
     }
 }

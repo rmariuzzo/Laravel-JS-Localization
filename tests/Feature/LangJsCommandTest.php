@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Config;
+use Mariuzzo\LaravelJsLocalization\Generators\LangJsGenerator;
 
 beforeEach(function () {
     $this->testPath       = __DIR__ . '/..';
@@ -9,53 +10,52 @@ beforeEach(function () {
     $this->langPath       = "$this->testPath/fixtures/lang";
 });
 
-test('it generates the JS language file successfully', function () {
-    $this->artisan('lang:js', ['target' => $this->outputFilePath])
-        ->expectsOutputToContain('Created:')
-        ->assertExitCode(0);
-
-    $this->assertFileExists($this->outputFilePath);
-
-    $template = "$this->rootPath/src/Generators/Templates/langjs_with_messages.js";
-    $this->assertFileExists($template);
-    $this->assertFileNotEquals($template, $this->outputFilePath);
-
+afterEach(function () {
     $this->cleanupOutputDirectory($this->testPath);
 });
 
-test('template should have handlebars', function () {
-    $template = "$this->rootPath/src/Generators/Templates/messages.js";
-    $this->assertFileExists($template);
-
-    $contents = file_get_contents($template);
-    $this->assertNotEmpty($contents);
-    $this->assertHasHandlebars('messages', $contents);
-});
-
-test('template messages should have handlebars', function () {
-    $template = "$this->rootPath/src/Generators/Templates/langjs_with_messages.js";
-    $this->assertFileExists($template);
-
-    $contents = file_get_contents($template);
-    $this->assertNotEmpty($contents);
-    $this->assertHasHandlebars('messages', $contents);
-    $this->assertHasHandlebars('langjs', $contents);
-});
-
-test('output should not have handlebars', function () {
-    $this->artisan('lang:js', ['target' => $this->outputFilePath])
-        ->expectsOutputToContain('Created:')
+test('it generates the JS language file successfully', function () {
+    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--source' => $this->langPath])
+        ->expectsOutputToContain("Created: {$this->outputFilePath}")
         ->assertExitCode(0);
-
-    $this->assertFileExists($this->outputFilePath);
 
     $contents = file_get_contents($this->outputFilePath);
-    $this->assertNotEmpty($contents);
-    $this->assertHasNotHandlebars('messages', $contents);
-    $this->assertHasNotHandlebars('langjs', $contents);
+    $library = file_get_contents("$this->rootPath/lib/lang.min.js");
 
-    $this->cleanupOutputDirectory($this->testPath);
+    expect($contents)->toStartWith($library)
+        ->and($contents)->toContain('Lang = new Lang();')
+        ->and($contents)->not->toContain("'{ langjs }'")
+        ->and($contents)->not->toContain("'{ messages }'")
+        ->and($this->getMessages($contents)['en.messages']['home'])->toBe('Home');
 });
+
+test('it reports when the file could not be created', function () {
+    $this->mock(LangJsGenerator::class)->shouldReceive('generate')->once()->andReturn(false);
+
+    $this->artisan('lang:js', ['target' => $this->outputFilePath])
+        ->expectsOutputToContain("Could not create: {$this->outputFilePath}")
+        ->doesntExpectOutputToContain('Created:');
+});
+
+test('it creates the target directory when it does not exist', function () {
+    $target = "{$this->testPath}/output/nested/directory/lang.js";
+
+    $this->artisan('lang:js', ['target' => $target])
+        ->assertExitCode(0);
+
+    $this->assertFileExists($target);
+});
+
+test('it fails when the source directory does not exist', function () {
+    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--source' => "$this->langPath/missing"]);
+})->throws(Exception::class, "doesn't exists!");
+
+test('it fails when a json file is invalid', function () {
+    $this->artisan('lang:js', [
+        'target' => $this->outputFilePath,
+        '--source' => "$this->testPath/fixtures/invalid/lang",
+    ]);
+})->throws(InvalidArgumentException::class, 'Error while decode en.json: Syntax error');
 
 test('all files should be converted', function () {
     $this->artisan('lang:js', ['target' => $this->outputFilePath, '--source' => $this->langPath])
@@ -76,8 +76,6 @@ test('all files should be converted', function () {
     $this->assertStringContainsString('ht.nonameinc::messages', $contents);
 
     $this->assertStringContainsString('en.forum.thread', $contents);
-
-    $this->cleanupOutputDirectory($this->testPath);
 });
 
 test('unicode characters should be escaped by default', function () {
@@ -86,8 +84,6 @@ test('unicode characters should be escaped by default', function () {
 
     $contents = file_get_contents($this->outputFilePath);
     $this->assertStringContainsString('"home":"Ak\u00e8y"', $contents);
-
-    $this->cleanupOutputDirectory($this->testPath);
 });
 
 test('unicode characters should not be escaped when enabled in config', function () {
@@ -98,8 +94,6 @@ test('unicode characters should not be escaped when enabled in config', function
 
     $contents = file_get_contents($this->outputFilePath);
     $this->assertStringContainsString('"home":"Akèy"', $contents);
-
-    $this->cleanupOutputDirectory($this->testPath);
 });
 
 test('selected files in config should be converted', function () {
@@ -114,8 +108,6 @@ test('selected files in config should be converted', function () {
 
     $this->assertStringContainsString('en.messages', $contents);
     $this->assertStringNotContainsString('en.validation', $contents);
-
-    $this->cleanupOutputDirectory($this->testPath);
 });
 
 test('nested directory files in config should be converted', function () {
@@ -129,8 +121,84 @@ test('nested directory files in config should be converted', function () {
     $contents = file_get_contents($this->outputFilePath);
 
     $this->assertStringContainsString('en.forum.thread', $contents);
+});
 
-    $this->cleanupOutputDirectory($this->testPath);
+test('only files from the custom source should be converted', function () {
+    $this->artisan('lang:js', [
+        'target' => $this->outputFilePath,
+        '--json' => true,
+        '--source' => "$this->testPath/fixtures/theme/lang",
+    ])->assertExitCode(0);
+
+    expect($this->getMessages(file_get_contents($this->outputFilePath)))
+        ->toBe(['en.page' => ['header' => 'My Site']]);
+});
+
+test('json translations should be converted under the strings domain', function () {
+    $this->artisan('lang:js', [
+        'target' => $this->outputFilePath,
+        '--json' => true,
+        '--source' => $this->langPath,
+    ])->assertExitCode(0);
+
+    expect($this->getMessages(file_get_contents($this->outputFilePath))['es.strings'])
+        ->toBe(['Welcome to our site' => 'Bienvenido a nuestro sitio']);
+});
+
+test('files with other extensions should be skipped', function () {
+    $this->artisan('lang:js', [
+        'target' => $this->outputFilePath,
+        '--json' => true,
+        '--source' => $this->langPath,
+    ])->assertExitCode(0);
+
+    expect($this->getMessages(file_get_contents($this->outputFilePath)))
+        ->toHaveKeys(['en.events', 'en.validation'])
+        ->not->toHaveKey('en.about');
+});
+
+test('messages should be sorted by default', function () {
+    $this->artisan('lang:js', [
+        'target' => $this->outputFilePath,
+        '--json' => true,
+        '--source' => $this->langPath,
+    ])->assertExitCode(0);
+
+    $messages = $this->getMessages(file_get_contents($this->outputFilePath));
+
+    expect(array_keys($messages['en.pagination']))->toBe(['next', 'previous'])
+        ->and(array_keys($messages['en.messages']['family']))->toBe(['children', 'father', 'mother']);
+});
+
+test('messages should keep their order with the no-sort option', function () {
+    $this->artisan('lang:js', [
+        'target' => $this->outputFilePath,
+        '--json' => true,
+        '--no-sort' => true,
+        '--source' => $this->langPath,
+    ])->assertExitCode(0);
+
+    $messages = $this->getMessages(file_get_contents($this->outputFilePath));
+
+    expect(array_keys($messages['en.pagination']))->toBe(['previous', 'next'])
+        ->and(array_keys($messages['en.messages']['family']))->toBe(['father', 'mother', 'children']);
+});
+
+test('output should be minified with the compress option', function () {
+    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--source' => $this->langPath])
+        ->assertExitCode(0);
+    $contents = file_get_contents($this->outputFilePath);
+
+    $this->artisan('lang:js', [
+        'target' => $this->outputFilePath,
+        '--compress' => true,
+        '--source' => $this->langPath,
+    ])->assertExitCode(0);
+    $compressed = file_get_contents($this->outputFilePath);
+
+    expect(strlen($compressed))->toBeLessThan(strlen($contents))
+        ->and($compressed)->toContain('Lang=new Lang();')
+        ->and($this->getMessages($compressed))->toBe($this->getMessages($contents));
 });
 
 test('should use default output path from config', function () {
@@ -138,16 +206,10 @@ test('should use default output path from config', function () {
     Config::set('localization-js.path', $customOutputFilePath);
 
     $this->artisan('lang:js')
-        ->expectsOutputToContain('Created:')
+        ->expectsOutputToContain("Created: {$customOutputFilePath}")
         ->assertExitCode(0);
 
     $this->assertFileExists($customOutputFilePath);
-
-    $template = "$this->rootPath/src/Generators/Templates/langjs_with_messages.js";
-    $this->assertFileExists($template);
-    $this->assertFileNotEquals($template, $customOutputFilePath);
-
-    $this->cleanupOutputDirectory($this->testPath);
 });
 
 test('should ignore default output path from config if target argument exists', function () {
@@ -155,29 +217,21 @@ test('should ignore default output path from config if target argument exists', 
     Config::set('localization-js.path', $customOutputFilePath);
 
     $this->artisan('lang:js', ['target' => $this->outputFilePath])
-        ->expectsOutputToContain('Created:')
+        ->expectsOutputToContain("Created: {$this->outputFilePath}")
         ->assertExitCode(0);
 
     $this->assertFileExists($this->outputFilePath);
     $this->assertFileDoesNotExist($customOutputFilePath);
-
-    $template = "$this->rootPath/src/Generators/Templates/langjs_with_messages.js";
-    $this->assertFileExists($template);
-    $this->assertFileNotEquals($template, $this->outputFilePath);
-
-    $this->cleanupOutputDirectory($this->testPath);
 });
 
 test('only messages should export', function () {
-    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--no-lib' => true])
+    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--no-lib' => true, '--source' => $this->langPath])
         ->assertExitCode(0);
 
-    $this->assertFileExists($this->outputFilePath);
-
     $contents = file_get_contents($this->outputFilePath);
-    $this->assertNotEmpty($contents);
-    $this->assertHasNotHandlebars('messages', $contents);
-    $this->cleanupOutputDirectory($this->testPath);
+
+    expect($contents)->toStartWith('module.exports = {')
+        ->and($this->getMessages($contents)['en.messages']['home'])->toBe('Home');
 });
 
 test('indirect translations use the file locale instead of the app locale', function () {
@@ -194,9 +248,9 @@ test('indirect translations use the file locale instead of the app locale', func
 
     expect($messages['en.general']['event'])->toBe('Event')
         ->and($messages['es.general']['event'])->toBe('Evento')
+        ->and($messages['en.nonameinc::general']['event'])->toBe('Event')
+        ->and($messages['es.nonameinc::general']['event'])->toBe('Evento')
         ->and(app()->getLocale())->toBe('es');
-
-    $this->cleanupOutputDirectory($this->testPath);
 });
 
 test('should not export an ES module by default', function (array $options) {
@@ -205,8 +259,6 @@ test('should not export an ES module by default', function (array $options) {
 
     $contents = file_get_contents($this->outputFilePath);
     $this->assertStringNotContainsString('export default', $contents);
-
-    $this->cleanupOutputDirectory($this->testPath);
 })->with([
     'no options' => [[]],
     'no-lib' => [['--no-lib' => true]],
@@ -214,25 +266,21 @@ test('should not export an ES module by default', function (array $options) {
 ]);
 
 test('only messages should export as an ES module', function () {
-    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--module' => true])
+    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--module' => true, '--source' => $this->langPath])
         ->assertExitCode(0);
 
-    $this->assertFileExists($this->outputFilePath);
-
     $contents = file_get_contents($this->outputFilePath);
-    $this->assertStringStartsWith('export default {', $contents);
-    $this->assertHasNotHandlebars('messages', $contents);
-    $this->cleanupOutputDirectory($this->testPath);
+
+    expect($contents)->toStartWith('export default {')
+        ->and($this->getMessages($contents)['en.messages']['home'])->toBe('Home');
 });
 
 test('only messages json should export', function () {
-    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--json' => true])
+    $this->artisan('lang:js', ['target' => $this->outputFilePath, '--json' => true, '--source' => $this->langPath])
         ->assertExitCode(0);
 
-    $this->assertFileExists($this->outputFilePath);
-
     $contents = file_get_contents($this->outputFilePath);
-    $this->assertNotEmpty($contents);
-    $this->assertHasNotHandlebars('messages', $contents);
-    $this->cleanupOutputDirectory($this->testPath);
+
+    expect($contents)->toStartWith('{')
+        ->and($this->getMessages($contents)['en.messages']['home'])->toBe('Home');
 });
