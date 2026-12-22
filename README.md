@@ -1,19 +1,17 @@
-# ![Laravel JS Localization - Convert you Laravel messages and use them in the front-end!](.github/assets/banner.svg)
+# ![Laravel JS Localization - Convert your Laravel messages and use them in the front-end!](.github/assets/banner.svg)
 
-![Laravel 5.5](https://img.shields.io/badge/Laravel-5.5-f4645f.svg)
-![Laravel 4.2](https://img.shields.io/badge/Laravel-4.2-f4645f.svg)
 [![Latest Stable Version](https://poser.pugx.org/mariuzzo/laravel-js-localization/v/stable.svg)](https://packagist.org/packages/mariuzzo/laravel-js-localization)
 [![Total Downloads](https://poser.pugx.org/mariuzzo/laravel-js-localization/downloads.svg)](https://packagist.org/packages/mariuzzo/laravel-js-localization)
 [![License](https://poser.pugx.org/mariuzzo/laravel-js-localization/license.svg)](https://packagist.org/packages/mariuzzo/laravel-js-localization)
 
-This package convert all your localization messages from your Laravel app to JavaScript with a small library to interact with those messages following a very similar syntax you are familiar with.
+This package converts all the localization messages of your Laravel app to JavaScript, with a small library to interact with those messages using a syntax you are already familiar with.
 
 ## Features
 
- - Support Laravel 4.2, 5.0, 5.1, 5.2, 5.3, 5.4, 5.5, 6.x, 7.x and 8.x!
- - Includes [Lang.js](https://github.com/rmariuzzo/lang.js) (a thin library highly inspired on Laravel's [`Translator`](https://laravel.com/api/5.4/Illuminate/Translation/Translator.html) class).
- - Allow to specify desired lang files to be converted to JS.
- - Lang.js API is based on Laravel's [`Translator`](https://laravel.com/api/5.4/Illuminate/Translation/Translator.html) class. No need to learn a whole API.
+ - Supports Laravel 11.x, 12.x and 13.x! (Older Laravel versions are supported by the 1.x releases.)
+ - Includes [Lang.js](https://github.com/rmariuzzo/lang.js)
+ - Lang.js API is based on Laravel's [`Translator`](https://api.laravel.com/docs/master/Illuminate/Translation/Translator.html) class. No need to learn a whole API.
+ - Allows you to choose which lang files are converted to JS.
 
 <table><tbody><tr><td>
 
@@ -28,15 +26,9 @@ This package convert all your localization messages from your Laravel app to Jav
 composer require mariuzzo/laravel-js-localization
 ```
 
-In your Laravel app go to `config/app.php` and add the following service provider:
-
-```php
-Mariuzzo\LaravelJsLocalization\LaravelJsLocalizationServiceProvider::class
-```
-
 ## Usage
 
-The `Laravel-JS-Localization` package provides a command that generate the JavaScript version of all your messages found at: `app/lang` (Laravel 4) or `resources/lang` (Laravel 5) directory. The resulting JavaScript file will contain all your messages plus [Lang.js](https://github.com/rmariuzzo/lang.js) (a thin library highly inspired on Laravel's [`Translator`](https://laravel.com/api/5.4/Illuminate/Translation/Translator.html) class).
+The `Laravel-JS-Localization` package provides a command that generates the JavaScript version of all the messages found in your `lang` directory. The resulting JavaScript file will contain all your messages plus [Lang.js](https://github.com/rmariuzzo/lang.js) (a thin library highly inspired by Laravel's [`Translator`](https://api.laravel.com/docs/master/Illuminate/Translation/Translator.html) class).
 
 ### Generating JS messages
 
@@ -68,6 +60,39 @@ php artisan lang:js public/assets/dist/lang.dist.js -s themes/default/lang
 php artisan lang:js --json
 ```
 
+### Output an ES module
+
+```shell
+php artisan lang:js --module resources/js/messages.js
+```
+
+This only includes your messages, without the [Lang.js](https://github.com/rmariuzzo/lang.js) library.
+
+### Using [Vite](https://laravel.com/docs/vite)
+
+Install [Lang.js](https://github.com/rmariuzzo/lang.js):
+
+```shell
+npm install lang.js
+```
+
+Generate the messages before each build by updating the `scripts` in your `package.json`:
+
+```json
+"build": "php artisan lang:js --module resources/js/messages.js && vite build"
+```
+
+Then import them in your code:
+
+```js
+import Lang from 'lang.js';
+import messages from './messages';
+
+const lang = new Lang({ messages });
+
+lang.get('messages.home');
+```
+
 ## Configuration
 
 First, publish the default package's configuration file running:
@@ -80,7 +105,7 @@ The configuration will be published to `config/localization-js.php`.
 
 You may edit this file to define the messages you need in your Javascript code. Just edit the `messages` array in the config file. **Empty messages array will include all the language files in build**.
 
-To make only `pagination.php` and `validation.php` files to be included in build process:
+To include only the `pagination.php` and `validation.php` files:
 
 ```php
 <?php
@@ -93,74 +118,43 @@ return [
 ];
 ```
 
-### Using [gulp](http://gulpjs.com/) (optional)
+When the `messages` array is not empty, JSON files (e.g. `lang/es.json`) are left out. Add `*.json` to include them:
 
-Install [`gulp-shell`](https://github.com/sun-zheng-an/gulp-shell) and then run it directly in your `gulpfile.js`:
-
-```js
-var shell = require('gulp-shell');
-
-gulp.task('langjs', shell.task('php artisan lang:js -c public/js/messages.js'));
+```php
+'messages' => [
+    'pagination',
+    '*.json',
+],
 ```
 
-### Using [Laravel's elixir](http://laravel.com/docs/elixir) (optional)
-Before Elixir 4.0:
+> **Note:** If your changes to this file have no effect, your configuration is probably cached. Run `php artisan config:clear` and generate the messages again.
 
-```js
-elixir.extend('langjs', function(path) {
-    gulp.task('langjs', function() {
-        gulp.src('').pipe(shell('php artisan lang:js ' + (path || 'public/js/messages.js')));
-    });
+### Keeping unicode characters unescaped
 
-    return this.queueTask('langjs');
-});
-```
-Elixir 4.0+:
-```js
-var Task = elixir.Task;
-elixir.extend('langjs', function(path) {
-    new Task('langjs', function() {
-        gulp.src('').pipe(shell('php artisan lang:js ' + (path || 'public/js/messages.js')));
-    });
-});
-```
+By default, unicode characters are escaped (e.g. `\u4f60\u597d`). To keep them as they are (e.g. `你好`) and reduce the size of the generated file, enable this option in `config/localization-js.php`:
 
-And use it like this:
-
-```js
-elixir(function(mix) {
-    mix.langjs();
-});
-```
-
-### Using [Laravel's Mix](https://laravel.com/docs/5.4/mix) with Laravel 5.4+ (optional)
-
-Add "[webpack-shell-plugin-next](https://www.npmjs.com/package/webpack-shell-plugin-next)" to package.json's "devDependencies" section.
-
-Add the following to webpack.mix.js:
-
-```js
-const WebpackShellPluginNext = require('webpack-shell-plugin-next');
-
-// Add shell command plugin configured to create JavaScript language file
-mix.webpackConfig({
-    plugins:
-    [
-        new WebpackShellPluginNext({onBuildStart:['php artisan lang:js --quiet'], onBuildEnd:[]})
-    ]
-});
+```php
+'unescape_unicode' => true,
 ```
 
 ## Documentation
 
-This is a quick documentation regarding [Lang.js](https://github.com/rmariuzzo/lang.js) (the thin JavaScript library included by `Laravel-JS-Localization`). The [Lang.js](https://github.com/rmariuzzo/lang.js) (a thin library highly inspired on Laravel's [`Translator`](https://laravel.com/api/5.3/Illuminate/Translation/Translator.html) class).
+This is a quick guide to [Lang.js](https://github.com/rmariuzzo/lang.js), the JavaScript library included by `Laravel-JS-Localization` (a thin library highly inspired by Laravel's [`Translator`](https://api.laravel.com/docs/master/Illuminate/Translation/Translator.html) class).
 
- > 💁 Go to [Lang.js documentation]([Lang.js](https://github.com/rmariuzzo/lang.js)) to see all available methods.
+ > 💁 Go to [Lang.js documentation](https://github.com/rmariuzzo/lang.js) to see all available methods.
 
 ### Getting a message
 
 ```js
 Lang.get('messages.home');
+```
+
+### Getting a message from a JSON file
+
+Messages from [JSON files](https://laravel.com/docs/localization#using-translation-strings-as-keys) (e.g. `lang/es.json`) are available under the `strings` prefix:
+
+```js
+Lang.get('strings.Welcome to our site');
 ```
 
 ### Getting a message with replacements
@@ -170,6 +164,8 @@ Lang.get('messages.welcome', { name: 'Joe' });
 ```
 
 ### Changing the locale
+
+By default, the locale is taken from the `lang` attribute of the `<html>` tag. To change it:
 
 ```js
 Lang.setLocale('es');
@@ -193,43 +189,28 @@ Lang.choice('messages.apples', 10);
 Lang.choice('messages.apples', 10, { name: 'Joe' });
 ```
 
-> 💁 Go to [Lang.js documentation]([Lang.js](https://github.com/rmariuzzo/lang.js)) to see all available methods.
+> 💁 Go to [Lang.js documentation](https://github.com/rmariuzzo/lang.js) to see all available methods.
 
 ## Want to contribute?
 
  1. Fork this repository and clone it.
- 2. Create a [feature branch](https://guides.github.com/introduction/flow/) from develop: `git checkout develop; git checkout -b feature-foo`.
- 3. Push your commits and create a pull request.
-
-### Prerequisites:
-
-You will need to have installed the following softwares.
-
- - Composer.
- - PHP 5.5+.
+ 2. Create a [feature branch](https://docs.github.com/en/get-started/using-github/github-flow) from `master`: `git checkout -b feature-foo master`.
+ 3. Push your commits and create a pull request to `master`.
 
 ### Development setup
 
-After getting all the required softwares you may run the following commands to get everything ready:
-
- 1. Install PHP dependencies:
-    ```shell
-    composer install
-    ```
-
- 2. Install test dependencies:
-    ```shell
-    composer test-install
-    ```
-
-Now you are good to go! Happy coding!
-
-## Testing
-
-This project uses PHPUnit. All tests are stored at `tests` directory. To run all tests type in your terminal:
+You will need PHP 8.2+ and Composer. Install the dependencies with:
 
 ```shell
-composer test
+composer install
+```
+
+### Testing
+
+This project uses [Pest](https://pestphp.com). All tests are stored in the `tests` directory. To run them:
+
+```shell
+vendor/bin/pest
 ```
 
 <div align=center>
