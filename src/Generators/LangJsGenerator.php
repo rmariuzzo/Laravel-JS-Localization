@@ -35,6 +35,13 @@ class LangJsGenerator {
     protected $messagesIncluded = [];
 
     /**
+     * Whether unicode characters should be kept unescaped.
+     *
+     * @var bool
+     */
+    protected $unescapeUnicode = false;
+
+    /**
      * Name of the domain in which all string-translation should be stored under.
      * More about string-translation: https://laravel.com/docs/master/localization#retrieving-translation-strings
      *
@@ -45,13 +52,16 @@ class LangJsGenerator {
     /**
      * Construct a new LangJsGenerator instance.
      *
-     * @param File   $file       The file service instance.
-     * @param string $sourcePath The source path of the language files.
+     * @param File   $file             The file service instance.
+     * @param string $sourcePath       The source path of the language files.
+     * @param array  $messagesIncluded The messages to include in the build.
+     * @param bool   $unescapeUnicode  Whether to keep unicode characters unescaped.
      */
-    public function __construct(File $file, $sourcePath, $messagesIncluded = []) {
+    public function __construct(File $file, $sourcePath, $messagesIncluded = [], $unescapeUnicode = false) {
         $this->file = $file;
         $this->sourcePath = $sourcePath;
         $this->messagesIncluded = $messagesIncluded;
+        $this->unescapeUnicode = $unescapeUnicode;
     }
 
     /**
@@ -80,7 +90,8 @@ class LangJsGenerator {
             $template = str_replace('\'{ langjs }\';', $langjs, $template);
         }
 
-        $template = str_replace('\'{ messages }\'', json_encode($messages), $template);
+        $json = json_encode($messages, $this->unescapeUnicode ? JSON_UNESCAPED_UNICODE : 0);
+        $template = str_replace('\'{ messages }\'', $json, $template);
 
         if ($options['compress']) {
             $template = Minifier::minify($template);

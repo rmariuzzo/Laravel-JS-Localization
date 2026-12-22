@@ -17,4 +17,10 @@ return [
      * The default path to use for the generated javascript.
      */
     'path' => public_path('messages.js'),
+
+    /*
+     * Set to true to keep unicode characters unescaped (e.g. "你好" instead of
+     * "\u4f60\u597d"). This reduces the file size for non-latin languages.
+     */
+    'unescape_unicode' => false,
 ];
