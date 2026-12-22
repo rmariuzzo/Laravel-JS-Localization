@@ -1,17 +1,17 @@
-# ![Laravel JS Localization - Convert you Laravel messages and use them in the front-end!](.github/assets/banner.svg)
+# ![Laravel JS Localization - Convert your Laravel messages and use them in the front-end!](.github/assets/banner.svg)
 
 [![Latest Stable Version](https://poser.pugx.org/mariuzzo/laravel-js-localization/v/stable.svg)](https://packagist.org/packages/mariuzzo/laravel-js-localization)
 [![Total Downloads](https://poser.pugx.org/mariuzzo/laravel-js-localization/downloads.svg)](https://packagist.org/packages/mariuzzo/laravel-js-localization)
 [![License](https://poser.pugx.org/mariuzzo/laravel-js-localization/license.svg)](https://packagist.org/packages/mariuzzo/laravel-js-localization)
 
-This package convert all your localization messages from your Laravel app to JavaScript with a small library to interact with those messages following a very similar syntax you are familiar with.
+This package converts all the localization messages of your Laravel app to JavaScript, with a small library to interact with those messages using a syntax you are already familiar with.
 
 ## Features
 
- - Support Laravel 11.x and 12.x!
+ - Supports Laravel 11.x, 12.x and 13.x! (Older Laravel versions are supported by the 1.x releases.)
  - Includes [Lang.js](https://github.com/rmariuzzo/lang.js)
  - Lang.js API is based on Laravel's [`Translator`](https://api.laravel.com/docs/master/Illuminate/Translation/Translator.html) class. No need to learn a whole API.
- - Allow to specify desired lang files to be converted to JS.
+ - Allows you to choose which lang files are converted to JS.
 
 <table><tbody><tr><td>
 
@@ -28,7 +28,7 @@ composer require mariuzzo/laravel-js-localization
 
 ## Usage
 
-The `Laravel-JS-Localization` package provides a command that generate the JavaScript version of all your messages found at: `lang` directory. The resulting JavaScript file will contain all your messages plus [Lang.js](https://github.com/rmariuzzo/lang.js) (a thin library highly inspired on Laravel's [`Translator`](https://api.laravel.com/docs/master/Illuminate/Translation/Translator.html) class).
+The `Laravel-JS-Localization` package provides a command that generates the JavaScript version of all the messages found in your `lang` directory. The resulting JavaScript file will contain all your messages plus [Lang.js](https://github.com/rmariuzzo/lang.js) (a thin library highly inspired by Laravel's [`Translator`](https://api.laravel.com/docs/master/Illuminate/Translation/Translator.html) class).
 
 ### Generating JS messages
 
@@ -105,7 +105,7 @@ The configuration will be published to `config/localization-js.php`.
 
 You may edit this file to define the messages you need in your Javascript code. Just edit the `messages` array in the config file. **Empty messages array will include all the language files in build**.
 
-To make only `pagination.php` and `validation.php` files to be included in build process:
+To include only the `pagination.php` and `validation.php` files:
 
 ```php
 <?php
@@ -127,6 +127,8 @@ When the `messages` array is not empty, JSON files (e.g. `lang/es.json`) are lef
 ],
 ```
 
+> **Note:** If your changes to this file have no effect, your configuration is probably cached. Run `php artisan config:clear` and generate the messages again.
+
 ### Keeping unicode characters unescaped
 
 By default, unicode characters are escaped (e.g. `\u4f60\u597d`). To keep them as they are (e.g. `你好`) and reduce the size of the generated file, enable this option in `config/localization-js.php`:
@@ -137,9 +139,9 @@ By default, unicode characters are escaped (e.g. `\u4f60\u597d`). To keep them a
 
 ## Documentation
 
-This is a quick documentation regarding [Lang.js](https://github.com/rmariuzzo/lang.js) (the thin JavaScript library included by `Laravel-JS-Localization`). The [Lang.js](https://github.com/rmariuzzo/lang.js) (a thin library highly inspired on Laravel's [`Translator`](https://api.laravel.com/docs/master/Illuminate/Translation/Translator.html) class).
+This is a quick guide to [Lang.js](https://github.com/rmariuzzo/lang.js), the JavaScript library included by `Laravel-JS-Localization` (a thin library highly inspired by Laravel's [`Translator`](https://api.laravel.com/docs/master/Illuminate/Translation/Translator.html) class).
 
- > 💁 Go to [Lang.js documentation]([Lang.js](https://github.com/rmariuzzo/lang.js)) to see all available methods.
+ > 💁 Go to [Lang.js documentation](https://github.com/rmariuzzo/lang.js) to see all available methods.
 
 ### Getting a message
 
@@ -163,6 +165,8 @@ Lang.get('messages.welcome', { name: 'Joe' });
 
 ### Changing the locale
 
+By default, the locale is taken from the `lang` attribute of the `<html>` tag. To change it:
+
 ```js
 Lang.setLocale('es');
 ```
@@ -185,43 +189,28 @@ Lang.choice('messages.apples', 10);
 Lang.choice('messages.apples', 10, { name: 'Joe' });
 ```
 
-> 💁 Go to [Lang.js documentation]([Lang.js](https://github.com/rmariuzzo/lang.js)) to see all available methods.
+> 💁 Go to [Lang.js documentation](https://github.com/rmariuzzo/lang.js) to see all available methods.
 
 ## Want to contribute?
 
  1. Fork this repository and clone it.
- 2. Create a [feature branch](https://guides.github.com/introduction/flow/) from develop: `git checkout develop; git checkout -b feature-foo`.
- 3. Push your commits and create a pull request.
-
-### Prerequisites:
-
-You will need to have installed the following softwares.
-
- - Composer.
- - PHP 8.2+.
+ 2. Create a [feature branch](https://docs.github.com/en/get-started/using-github/github-flow) from `master`: `git checkout -b feature-foo master`.
+ 3. Push your commits and create a pull request to `master`.
 
 ### Development setup
 
-After getting all the required softwares you may run the following commands to get everything ready:
-
- 1. Install PHP dependencies:
-    ```shell
-    composer install
-    ```
-
- 2. Install test dependencies:
-    ```shell
-    composer test-install
-    ```
-
-Now you are good to go! Happy coding!
-
-## Testing
-
-This project uses PHPUnit. All tests are stored at `tests` directory. To run all tests type in your terminal:
+You will need PHP 8.2+ and Composer. Install the dependencies with:
 
 ```shell
-composer test
+composer install
+```
+
+### Testing
+
+This project uses [Pest](https://pestphp.com). All tests are stored in the `tests` directory. To run them:
+
+```shell
+vendor/bin/pest
 ```
 
 <div align=center>
