@@ -200,11 +200,13 @@ Lang.get('messages.home');
 
 ### Getting a message from a JSON file
 
-Messages from [JSON files](https://laravel.com/docs/localization#using-translation-strings-as-keys) (e.g. `lang/es.json`) are available under the `strings` prefix:
+Messages from [JSON files](https://laravel.com/docs/localization#using-translation-strings-as-keys) (e.g. `lang/es.json`) are available with `__()`, like in Laravel:
 
 ```js
-Lang.get('strings.Welcome to our site');
+Lang.__('Welcome to our site');
 ```
+
+You can also use the `strings` prefix with any other method, e.g. `Lang.get('strings.Welcome to our site')`.
 
 ### Getting a message with replacements
 
